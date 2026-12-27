@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Heater Pro · Từ xa</title>
+<style>
+:root{color-scheme:dark;background:#0d1522;color:#eceef6;font:16px system-ui,sans-serif}body{margin:0}main{max-width:34rem;margin:auto;padding:14px}section,header{background:#111f30;border:1px solid #304457;border-radius:16px;padding:16px;margin:0 0 12px}h1,h2{margin:0 0 8px}h2{font-size:1.15rem}input,button,select{box-sizing:border-box;font:inherit;color:inherit;background:#263b50;border:1px solid #4b6276;border-radius:9px;min-height:44px;padding:8px}input[type=password]{width:100%;margin:8px 0}input[type=number]{width:5rem}button:disabled{opacity:.45}dd{margin:0;font-weight:700}dt{color:#b9cbd9;font-size:.85rem}dl{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:0}p{line-height:1.45}[hidden]{display:none!important}
+</style></head><body><main>
+<header><h1>Heater Pro</h1><p id="connection" role="status">Đang mở trang theo dõi</p></header>
+<section id="login"><form id="viewerForm"><label for="viewer">Mã truy cập gia đình</label><input id="viewer" type="password" autocomplete="current-password" required><button id="viewButton">Xem máy sưởi</button></form></section>
+<div id="dashboard" hidden><section><h2 id="state">Trạng thái máy</h2><dl>
+<div><dt>Phòng</dt><dd id="room">—</dd></div><div><dt>Dầu còn</dt><dd id="oil">—</dd></div><div><dt>Điện áp</dt><dd id="volt">—</dd></div><div><dt>Nhịp bơm</dt><dd id="pump">—</dd></div><div><dt>Mức đặt</dt><dd id="setting">—</dd></div><div><dt>Hẹn tắt</dt><dd id="offAt">—</dd></div></dl></section>
+<section><h2>Điều khiển</h2><form id="pinForm"><label for="pin">PIN điều khiển</label><input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6,8}" maxlength="8" required><button>Mở khóa</button></form>
+<div id="controls" hidden><button id="on">Bật</button> <button id="off">Tắt</button><form id="settingForm"><p><label for="action">Chỉnh mức</label></p><select id="action"><option value="level">Mức P</option><option value="temp">Auto °C</option></select> <input id="value" aria-label="Giá trị" type="number" min="1" max="10" value="1" required> <button id="apply">Áp dụng</button></form></div><p id="order" role="status"></p></section>
+<section><h2>Thiết bị</h2><label><input id="permit" type="checkbox" role="switch" disabled> Cho phép bật từ xa</label><p>Cấp quyền từ Android hoặc web nội bộ. Có thể thu hồi ở đây sau khi nhập PIN.</p><button id="logout">Thoát</button></section></div><p id="message" role="status"></p>
+</main><script>
+"use strict";
+// Set this to the assigned HTTPS origin of the relay. Keep PIN and all tokens out of GitHub.
+const relayOrigin = "";
+const el = id => document.getElementById(id);
+const text = (id, value) => { el(id).textContent = value; };
+const modes = ["Khởi động","Đánh lửa","Sưởi Auto","Sưởi P","Làm mát","Chờ","Lỗi","Mồi dầu","Quạt","Start-stop","Cài Start-stop"];
+const result = {waiting:"Chờ ESP32 nhận",sent:"Chờ máy xác nhận",confirmed:"Máy đã xác nhận",expired:"Lệnh hết hạn",unknown:"Chưa xác nhận",rejected:"ESP32 từ chối hoặc máy chưa xác nhận"};
+let viewer = "", control = "", status = null, version = 0, busy = false;
+const time = t => new Date(t * 1000).toLocaleString("vi-VN");
+const number = (v, unit) => Number.isFinite(v) ? v.toFixed(1) + " " + unit : "—";
+async function request(path, body) {
+  if (!relayOrigin.startsWith("https://")) throw new Error("Chưa cấu hình địa chỉ relay HTTPS.");
+  const headers = {Authorization:"Bearer " + viewer};
+  if (control) headers["X-Control"] = control;
+  if (body) headers["Content-Type"] = "application/json";
+  const abort = new AbortController();
+  const stop = setTimeout(() => abort.abort(), 6000);
+  try {
+    const res = await fetch(relayOrigin + path, {headers, method:body ? "POST" : "GET", body:body && JSON.stringify(body), redirect:"error", cache:"no-store", signal:abort.signal});
+    const data = await res.json();
+    if (!res.ok) throw Object.assign(new Error(data.error || "Relay chưa sẵn sàng"), {status:res.status});
+    return data;
+  } finally { clearTimeout(stop); }
+}
+function render() {
+  const s = status?.sample, live = status?.online === true, fresh = live && s?.fresh;
+  el("viewButton").disabled = !relayOrigin; el("viewer").disabled = !relayOrigin;
+  el("login").hidden = !!status; el("dashboard").hidden = !status;
+  el("controls").hidden = !control; el("pinForm").hidden = !!control;
+  text("connection", !relayOrigin ? "Trang đã lên GitHub Pages · chờ kết nối relay HTTPS" : !status ? "Nhập mã gia đình để xem" :
+    (fresh ? "Đang nhận dữ liệu" : live ? "ESP32 đang chờ Bluetooth" : "ESP32 ngoại tuyến") + (status.received ? " · " + time(status.received) : ""));
+  text("state", s ? (modes[s.mode] || "Chưa rõ") + (s.error ? " · Lỗi " + s.error : "") + (fresh ? "" : " · số liệu lần cuối") : "Chưa có dữ liệu");
+  text("room", s && s.room !== 32760 ? number(s.room/10,"°C") : "—"); text("oil", s?.oil >= 0 ? s.oil.toFixed(2) + " L" : "—");
+  text("volt", s?.volt > 0 ? number(s.volt/10,"V") : "—"); text("pump", s ? number(s.pump/10,"Hz") : "—");
+  text("setting", s ? s.selection === 1 ? "P" + s.gear : s.selection === 0 ? "Auto · " + s.target + "°" : "Start-stop" : "—");
+  text("offAt", s?.offAt ? time(s.offAt) : "—"); text("order", status?.command ? result[status.command.status] || "" : "");
+  el("on").disabled = !fresh || !control || !s.remoteOn || s.mode !== 5 || !!s.error || busy;
+  el("off").disabled = el("apply").disabled = !fresh || !control || busy;
+  el("permit").checked = !!s?.remoteOn; el("permit").disabled = !live || !control || !s?.remoteOn || busy;
+}
+async function poll() {
+  if (!viewer) return;
+  const stamp = version;
+  try { const next = await request("/status"); if (version === stamp) status = next; }
+  catch (error) { if (version === stamp) { if (status) status.online = false; text("message", error.message); } }
+  render();
+}
+async function command(action, value = 0) {
+  if (!control || busy) return;
+  if (action === "on" && !confirm("Gửi lệnh bật máy từ xa?")) return;
+  const stamp = version;
+  busy = true; render(); text("message", "");
+  try { const next = await request("/command", {action,value}); if (version === stamp && status) status.command = next; }
+  catch(error) { if (version === stamp) { if (error.status === 403) control = ""; text("message",error.message); } }
+  finally { busy = false; render(); }
+}
+el("viewerForm").onsubmit = async e => {e.preventDefault(); version++; viewer = el("viewer").value.trim(); el("viewer").value = ""; text("message", ""); await poll();};
+el("pinForm").onsubmit = async e => {
+  e.preventDefault(); const stamp = version; const pin = el("pin").value; el("pin").value = ""; text("message", "");
+  try { const next = await request("/unlock", {pin}); if (version === stamp) control = next.control; }
+  catch(error) { if (version === stamp) text("message",error.message); } render();
+};
+el("on").onclick = () => command("on"); el("off").onclick = () => command("off"); el("permit").onchange = () => command("disable");
+el("action").onchange = () => { const temp = el("action").value === "temp"; el("value").min=temp?10:1; el("value").max=temp?40:10; el("value").value=temp?22:1; };
+el("settingForm").onsubmit = e => {e.preventDefault(); command(el("action").value,Number(el("value").value));};
+el("logout").onclick = () => {version++; viewer = control = ""; status = null; text("message", ""); render();};
+render(); (async function run(){await poll();setTimeout(run,3000);})();
+</script></body></html>
