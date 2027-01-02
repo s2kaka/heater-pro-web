@@ -1,5 +1,8 @@
 const base = "https://heaterpro-relay.onrender.com";
+const deviceKey = "heater-pro-web.view.2";
 let viewer = "";
+try { viewer = localStorage.getItem(deviceKey) || ""; } catch {}
+let inviteUntil = 0, lastDevices = "";
 let control = "";
 let expiresAt = 0;
 let snapshot = null;
@@ -305,6 +308,8 @@ const mark=e=>{const b=$("chart").getBoundingClientRect(),k=b.width/Math.max(280
 $("chart").onpointerdown=mark;$("chart").onpointermove=e=>{if(e.pointerType=="mouse"||e.buttons)mark(e)};
 $("copy").onclick=()=>{const a=el("textarea");a.value="Heater Pro ESP32 "+s.fw+"\n"+JSON.stringify(s)+"\n\n"+events.map(e=>stamp(e)+" · "+e.text).join("\n");document.body.append(a);a.select();const ok=document.execCommand("copy");a.remove();toast(ok?"Đã chép":"Không chép được")};
 function logout(message="") {
+  try { localStorage.removeItem(deviceKey); } catch {}
+  inviteUntil = 0;
   generation++;
   viewer = control = networkError = "";
   snapshot = s = null;
@@ -374,11 +379,21 @@ async function command(act,value=0) {
     poll();
   }
 }
-$("viewerForm").onsubmit = event => {
+$("viewerForm").onsubmit = async event => {
   event.preventDefault();
-  generation++;
-  viewer = $("viewer").value.trim();
+  const stamp = ++generation;
+  const input = $("viewer").value.trim();
   $("viewer").value = "";
+  if (!input) return;
+  if (/^[0-9]{6}$/.test(input)) {
+    text("message","Đang ghép nối…");
+    try {
+      const result = await request("/pair",{code:input});
+      if (stamp !== generation) return;
+      viewer = result.token;
+      try { localStorage.setItem(deviceKey,viewer); } catch {}
+    } catch(e) { text("message",e.message); return; }
+  } else viewer = input;
   text("message","");
   poll();
 };
@@ -482,6 +497,37 @@ function drawDevice(d) {
     ["RAM thấp nhất",x.min ? Math.round(x.min/1024)+" KB" : "—"]]);
 }
 
+async function manageDevice(id) {
+  const stamp=generation;
+  if (!control || !snapshot?.owner || Date.now()>=expiresAt) return;
+  if (id && !confirm("Thu hồi quyền xem của "+id.slice(0,8)+"?")) return;
+  try {
+    const answer=await request(id?"/revoke":"/invite",id?{id}:{});
+    if(stamp!==generation || !control) return;
+    inviteUntil=Date.now()+300000;
+    text("pairCode",id?"Đang lưu thay đổi…":answer.code+" · dùng một lần trong 5 phút");
+  } catch(e) { inviteUntil=Date.now()+15000; text("pairCode",e.message); }
+}
+$("invite").onclick=()=>manageDevice("");
+function drawPair() {
+  const owner=!!snapshot?.owner, enabled=owner && !!control;
+  $("pairPanel").hidden=!snapshot;
+  $("invite").hidden=!enabled;
+  $("invite").disabled=!!snapshot?.syncing;
+  text("pairHelp",owner ? (enabled?"Nhập mã trên điện thoại mới. Mỗi mã dành cho một thiết bị.":"Mở khóa bằng PIN để quản lý thiết bị."):"ID của bạn · "+(snapshot?.id||"")+" · Đăng xuất sẽ xóa quyền xem lưu trên trình duyệt này.");
+  if (!enabled || Date.now()>=inviteUntil || snapshot?.syncing) text("pairCode","");
+  const ids=enabled?snapshot.devices||[]:[];
+  const key=JSON.stringify(ids);
+  if(lastDevices===key) return;
+  lastDevices=key;
+  $("paired").replaceChildren(...ids.map(id=>{
+    const b=document.createElement("button");
+    b.className="btn wide";
+    b.textContent="Thu hồi · "+id.slice(0,8);
+    b.onclick=()=>manageDevice(id);
+    return b;
+  }));
+}
 function draw() {
   if (control && Date.now() >= expiresAt) control = "";
   const d=snapshot?.sample;
@@ -496,6 +542,7 @@ function draw() {
   $("pinForm").hidden=!snapshot || !!control;
   $("lock").hidden=!control;
   $("logout").hidden=!snapshot;
+  drawPair();
   $("permit").checked=!!d?.remoteOn;
   $("permit").disabled=!ready || !d?.remoteOn;
   const order=snapshot?.command;

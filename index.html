@@ -26,7 +26,7 @@
 </header>
 <p class="err" id="message" role="alert"></p>
 <form id="viewerForm" class="card stack">
-  <label>Mã gia đình<input type="password" id="viewer" required autocomplete="off" placeholder="Dán mã để xem máy sưởi"></label>
+  <label>Mã ghép nối hoặc mã gia đình<input type="password" id="viewer" required autocomplete="off" placeholder="6 số hoặc mã dài của chủ máy"></label>
   <button class="btn main">Kết nối</button>
 </form>
 <form id="pinForm" class="card row" hidden>
@@ -137,6 +137,13 @@
 
 <section class="tab" id="tDevice" hidden>
   <h1>Thiết bị</h1>
+  <div class="card stack" id="pairPanel" hidden>
+    <h2>Ghép thiết bị</h2>
+    <p id="pairHelp"></p>
+    <button class="btn wide" id="invite" hidden>Tạo mã ghép nối</button>
+    <strong class="num" id="pairCode" aria-live="polite"></strong>
+    <div class="stack" id="paired"></div>
+  </div>
   <div class="card stack"><h2>Heater Pro · Internet</h2><p id="details"></p>
     <button class="btn" id="lock" hidden>Khóa điều khiển</button>
     <button class="btn" id="logout" hidden>Đăng xuất</button>
@@ -187,6 +194,6 @@
 <div id="toast" role="status" hidden></div>
 <div id="shade" hidden><form id="box" role="dialog" aria-modal="true" aria-labelledby="boxT"><h2 id="boxT"></h2><p id="boxP" style="white-space:pre-line"></p><div id="boxIn"></div><div class="row" style="justify-content:flex-end"><button type="button" class="btn small" id="boxNo">Hủy</button><button class="btn small main" id="boxYes"></button></div></form></div>
 <script src="art.js"></script>
-<script src="web.js?v=037"></script>
+<script src="web.js?v=200"></script>
 </body>
 </html>
