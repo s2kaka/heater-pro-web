@@ -107,7 +107,7 @@ nav [aria-current=page]{color:var(--sec);font-weight:600}nav [aria-current=page]
 .arts button[aria-pressed=true]{border-color:var(--pri);background:var(--secbox);color:var(--onsecbox)}.arts.three{grid-template-columns:repeat(3,1fr)}.arts.three svg{display:block;width:52px;height:52px;margin:4px auto 6px}.arts canvas{display:block;width:100%;aspect-ratio:1.9;border-radius:12px;background:var(--hero);margin-bottom:6px}
 [hidden]{display:none!important}
 @media(max-width:359px){.vals b{font-size:17px}.metric b{font-size:15px}h1{font-size:19px}}
-#nav{grid-template-columns:repeat(3,1fr)}
+#nav{grid-template-columns:repeat(5,1fr)}
 #nav button{flex:1}
 #message:empty,#order:empty{display:none}
 #order{margin:0 0 10px}

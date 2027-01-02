@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.png">
 <title>Heater Pro</title>
 <script>try{const t=localStorage.getItem("theme");if(t=="pink"||t=="black")document.documentElement.dataset.theme=t}catch(_){}</script>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=037">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="face-pink" viewBox="0 0 64 64"><path d="M12 24C6 12 12 7 25 14zM52 24c6-12 0-17-13-10z" fill="#ee94a2" stroke="#7a3340" stroke-width="2.200" stroke-linejoin="round"/><ellipse cx="32" cy="35" rx="25" ry="22" fill="#fcc5cc" stroke="#7a3340" stroke-width="2.200"/><path d="M17 31q4-5 8 0M39 31q4-5 8 0" fill="none" stroke="#7a3340" stroke-width="2.600" stroke-linecap="round"/><ellipse cx="32" cy="41" rx="9.500" ry="7" fill="#ee94a2" stroke="#7a3340" stroke-width="2"/><path d="M28.700 40v2M35.300 40v2" stroke="#7a3340" stroke-width="3.200" stroke-linecap="round"/><circle cx="14.500" cy="40" r="3.400" fill="#f59aa8"/><circle cx="49.500" cy="40" r="3.400" fill="#f59aa8"/><path d="M32 13q-1-7 6-9 1 7-6 9zm0 0q-1-5-7-6 1 6 7 6z" fill="#8fb98a" stroke="#4d7350" stroke-width="1.500" stroke-linejoin="round"/></symbol><symbol id="face-black" viewBox="0 0 64 64"><path d="M12 24C6 12 12 7 25 14zM52 24c6-12 0-17-13-10z" fill="#a51a27" stroke="#f3f3f4" stroke-width="2.200" stroke-linejoin="round"/><ellipse cx="32" cy="35" rx="25" ry="22" fill="#4a4e56" stroke="#f3f3f4" stroke-width="2.200"/><path d="M16 25l9 3M48 25l-9 3" stroke="#f3f3f4" stroke-width="2.600" stroke-linecap="round"/><circle cx="21.500" cy="32.500" r="2.500" fill="#f3f3f4"/><circle cx="42.500" cy="32.500" r="2.500" fill="#f3f3f4"/><ellipse cx="32" cy="41" rx="9.500" ry="7" fill="#c9202f" stroke="#f3f3f4" stroke-width="2"/><path d="M28.700 40v2M35.300 40v2" stroke="#fff" stroke-width="3.200" stroke-linecap="round"/></symbol></defs><defs id="icons"></defs></svg>
@@ -36,26 +36,27 @@
 <p id="order" class="card" role="status"></p>
 <section class="tab" id="tHome">
   <div class="hero">
-    <div class="top num"><span style="color:var(--t1)">Cập nhật&nbsp; <span id="session">—</span></span><span style="color:var(--t2)">Hẹn tắt&nbsp; <span id="since">—</span></span></div>
+    <div class="top num"><span style="color:var(--t1)">Lần này&nbsp; <span id="session">—</span></span><span style="color:var(--t2)">Chạy từ lần đổ đầy&nbsp; <span id="since">—</span></span></div>
     <div class="art"><canvas id="art" aria-hidden="true"></canvas><div class="tile" id="tile"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="currentColor"/></svg><span id="tileA">Ngoại tuyến</span><small id="tileB"></small></div></div>
-    <div class="leds" id="leds"><span><i></i>Wi-Fi</span><span><i></i>Bluetooth</span><span><i></i>Bơm</span><span><i></i>Nhiệt</span></div>
+    <div class="leds" id="leds"><span><i></i>Bugi</span><span><i></i>Bơm</span><span><i></i>Nhiệt</span><span><i></i>Quạt</span></div>
     <hr>
-    <div class="vals num"><div><small>Phòng</small><b id="room">—</b></div><div><small>Điện áp</small><b id="body">—</b></div><div class="set"><small id="setName">Nhiệt độ đặt</small><b id="set">—</b></div></div>
+    <div class="vals num"><div><small>Phòng</small><b id="room">—</b></div><div><small>Thân máy</small><b id="body">—</b></div><div class="set"><small id="setName">Nhiệt độ đặt</small><b id="set">—</b></div></div>
     <div class="power"><button id="power" disabled><svg class="i"><use href="#power-i"/></svg><span>Bật / Tắt</span></button><button id="mode" disabled><span>P</span><svg class="i"><use href="#sync"/></svg><span>Auto</span></button></div>
     <div class="slide" id="slide"><button aria-label="Giảm">−</button><input type="range" aria-label="Mức đặt"><button aria-label="Tăng">+</button></div>
     <hr>
-    <div class="fuel num" id="fuelBtn">
-      <span class="a"><svg class="i" id="fuelIcon" style="width:20px;height:20px"><use href="#fuel"/></svg><span id="fuelLeft">—</span><small id="fuelCap"></small><span class="grow"></span><span id="fuelPart"></span></span>
-
-      <span class="b"><span id="rate"></span><span id="hours">—</span></span>
-    </div>
+    <button class="fuel num" id="fuelBtn">
+      <span class="a"><svg class="i" id="fuelIcon" style="width:20px;height:20px"><use href="#fuel"/></svg><span id="fuelLeft">—</span><small id="fuelCap"></small><span class="grow"></span><span id="fuelPart"></span><svg class="i" style="width:16px;height:16px;color:var(--hm)"><use href="#right"/></svg></span>
+      <span class="seg" id="seg"></span>
+      <span class="b"><span id="rate">—</span><span id="hz">—</span><span id="hours">—</span></span>
+    </button>
     <div class="chips" id="chips" role="status"></div>
   </div>
   <p class="s" id="cool" hidden>Giữ nguồn điện cho đến khi máy làm mát xong.</p>
-
+  <div class="metrics num" id="metrics"></div>
 </section>
+
 <section class="tab" id="tControl" hidden>
-  <h1>Điều khiển</h1>
+  <h2>Điều khiển nâng cao</h2>
   <div class="card stack" id="settings">
     <h2>Chế độ và mức đặt</h2>
     <div class="row" id="options"><button class="btn" id="levelBtn">Mức P</button><button class="btn" id="tempBtn">Auto °C</button></div>
@@ -64,26 +65,128 @@
     <button id="apply" class="btn main" disabled>Áp dụng</button>
     <p id="settingHint" class="s"></p>
   </div>
-  <div class="card stack"><h2>Quyền bật từ xa</h2>
-    <label class="row"><input type="checkbox" id="permit" disabled>Cho phép bật từ xa</label>
-    <p class="s">Bật quyền trên app hoặc web nội bộ. Bạn có thể thu hồi tại đây.</p>
+  <p class="s">Bật, tắt và chỉnh nhiệt độ nằm ở Trang chủ.</p>
+  <div class="group">
+    <details><summary><svg class="i"><use href="#fan"/></svg><span>Chỉ chạy quạt</span><span class="v" id="fanState"></span><svg class="i go"><use href="#right"/></svg></summary><div class="in">
+      <p class="s">Thổi gió, không đốt dầu. Dùng khi máy đang chờ và không có hẹn giờ.</p>
+      <div class="pick" id="fanLevels" hidden></div>
+      <button class="btn main wide" id="fanBtn"></button>
+    </div></details>
+    <details><summary><svg class="i"><use href="#fuel"/></svg><span>Mồi dầu thủ công</span><span class="v" id="primeState"></span><svg class="i go"><use href="#right"/></svg></summary><div class="in">
+      <p class="s">Chỉ chạy bơm để mồi đầy ống dầu, dùng sau khi chạy cạn bình hoặc thay ống. Máy phải nguội dưới 40 °C, đang chờ và không lỗi.</p>
+      <div class="pick" id="primeSec"></div>
+      <button class="btn main wide" id="primeBtn"></button>
+    </div></details>
+    <details><summary><svg class="i"><use href="#gauge"/></svg><span>Thông số bộ điều khiển</span><span class="v"></span><svg class="i go"><use href="#right"/></svg></summary><div class="in"><div class="kv num" id="params"></div></div></details>
   </div>
 </section>
+
+<section class="tab" id="tTimer" hidden>
+  <div class="card stack">
+    <div class="row"><svg class="i" style="color:var(--pri)"><use href="#stopwatch"/></svg><div class="grow"><h2 id="cdTitle">Đếm ngược</h2><p class="s" id="cdState"></p></div></div>
+    <p class="big" id="cdBig">02:00:00</p>
+    <div id="cdForm" class="stack">
+      <div class="pick" id="cdHours"></div>
+      <div class="row"><label>Giờ<input id="cdH" inputmode="numeric" maxlength="2" value="2"></label><label>Phút<input id="cdM" inputmode="numeric" maxlength="2" value="0"></label></div>
+      <div id="cdOn" class="stack" hidden>
+        <p class="s">Cài đặt khi bật</p>
+        <div class="pick" id="cdMode"><button type="button">Auto</button><button type="button">P</button></div>
+        <div class="row"><input type="range" id="cdValue" aria-label="Mức khi bật"><b id="cdShow" class="num" style="width:58px;text-align:right"></b></div>
+      </div>
+    </div>
+    <button class="btn main wide" id="cdBtn"></button>
+    <p class="s">Thời lượng tắt được đổi thành giờ tắt và lưu trên ESP32. Hẹn bật trong web nội bộ.</p>
+  </div>
+  <div class="card stack">
+    <div class="row"><svg class="i" style="color:var(--pri)"><use href="#calendar"/></svg><div class="grow"><h2>Lịch tuần</h2><p class="s" id="wkState"></p></div></div>
+    <div id="wkBody" class="stack">
+      <div class="pick" id="wkDays"></div>
+      <div class="row"><label>Bật lúc<input type="time" id="wkFrom"></label><label>Tắt lúc<input type="time" id="wkTo"></label></div>
+      <p class="s" id="wkNote"></p>
+      <button class="btn main wide" id="wkSave">Lưu vào máy</button>
+      <button class="btn wide" id="wkClear">Tắt lịch tuần</button>
+    </div>
+    <p class="s" id="wkResult" role="status"></p>
+  </div>
+  <div class="group"><details id="dOffClock">
+    <summary><svg class="i"><use href="#clock"/></svg><span>Tắt lúc HH:mm</span><span class="v" id="offClockSummary"></span><svg class="i go"><use href="#right"/></svg></summary>
+    <div class="in stack">
+      <p class="s" id="offClockText"></p>
+      <form class="stack" id="offClockForm">
+        <label>Giờ tắt<input id="offClockTime" type="time" required></label>
+        <button class="btn wide" id="offClockSave">Lưu giờ tắt</button>
+      </form>
+      <button class="btn wide" id="offClockClear" type="button" hidden>Hủy hẹn tắt</button>
+    </div>
+  </details></div>
+</section>
+
+<section class="tab" id="tHistory" hidden>
+  <div><h1>Lịch sử</h1><p class="s">Relay lưu tối đa 24 giờ, mỗi 2 phút một điểm. Lịch sử bắt đầu lại khi relay khởi động lại.</p></div>
+  <div class="pick" id="hRange"></div>
+  <div class="card stack">
+    <div class="pick" id="hMetric"></div>
+    <p class="s" id="hPick" role="status"></p>
+    <svg id="chart" role="img" aria-label="Biểu đồ"></svg>
+    <div class="row num" id="hStats" style="justify-content:space-between"></div>
+    <p class="s" id="hGap"></p>
+  </div>
+  <div class="card"><h2 style="margin-bottom:6px">Sự kiện gần đây</h2><div id="log"></div></div>
+  <button class="btn wide" id="copy">Chép nhật ký và số liệu</button>
+</section>
+
 <section class="tab" id="tDevice" hidden>
   <h1>Thiết bị</h1>
   <div class="card stack"><h2>Heater Pro · Internet</h2><p id="details"></p>
     <button class="btn" id="lock" hidden>Khóa điều khiển</button>
     <button class="btn" id="logout" hidden>Đăng xuất</button>
   </div>
+  <h3>Nhiên liệu</h3>
+  <div class="group"><details id="dFuel"><summary><svg class="i"><use href="#fuel"/></svg><span>Bình dầu</span><span class="v num" id="dFuelV"></span><svg class="i go"><use href="#right"/></svg></summary><div class="in">
+    <form class="row" id="levelForm" style="align-items:end"><label>Dầu đang có trong bình (L)<input id="level" inputmode="decimal" autocomplete="off" required></label><button class="btn main">Lưu</button></form>
+    <button class="btn wide" id="full">Đã đổ đầy bình</button>
+    <p class="s" id="fuelNote"></p>
+    <form id="tankForm" class="stack"><div class="row"><label>Dung tích (L)<input id="tank" inputmode="decimal" required></label><label>Không hút được (L)<input id="dead" inputmode="decimal" required></label><label>ml / 1000 nhịp<input id="ml" inputmode="decimal" required></label></div><button class="btn wide">Lưu thông số bình</button></form>
+  </div></details></div>
   <h3>Cá nhân hóa</h3>
   <div class="group">
     <details id="dTheme"><summary><svg class="i"><use href="#heart"/></svg><span>Giao diện</span><span class="v" id="themeV"></span><svg class="i go"><use href="#right"/></svg></summary><div class="in"><div class="arts three" id="themes"></div><p class="s">Chỉ đổi trên điện thoại này, máy khác giữ nguyên giao diện của họ.</p></div></details>
     <details id="dArt"><summary><svg class="i"><use href="#play"/></svg><span>Kiểu minh họa</span><span class="v" id="artV"></span><svg class="i go"><use href="#right"/></svg></summary><div class="in"><div class="arts" id="arts"></div><p class="s">Hình chạy theo máy thật: lửa to theo nhịp bơm, trái tim trên can dầu đập theo từng nhịp, heo ngủ khi máy chờ.</p></div></details>
   </div>
+  <h3>Kết nối máy sưởi</h3>
+  <div class="group">
+    <details id="dLink"><summary><svg class="i"><use href="#bluetooth"/></svg><span>Bluetooth</span><span class="v" id="dLinkV"></span><svg class="i go"><use href="#right"/></svg></summary><div class="in">
+      <p class="s" id="linkText"></p><div class="kv num" id="linkKv"></div>
+      <button class="btn wide" id="resetStats">Đo lại từ đầu</button>
+      <div id="slotB"></div>
+    </div></details>
+    <details><summary><svg class="i"><use href="#clock"/></svg><span>Đồng hồ máy sưởi</span><span class="v"></span><svg class="i go"><use href="#right"/></svg></summary><div class="in"><p class="s">Chỉnh thứ, giờ và phút trên máy theo điện thoại này. Lịch tuần chạy theo đồng hồ đó.</p><button class="btn main wide" id="clockBtn">Chỉnh giờ máy theo điện thoại</button><p class="s" id="clockResult" role="status"></p></div></details>
+  </div>
+  <h3>Wi-Fi và quyền điều khiển</h3>
+  <div class="group">
+    <details id="dCode"><summary><svg class="i"><use href="#key"/></svg><span>Mã điều khiển</span><span class="v" id="codeV"></span><svg class="i go"><use href="#right"/></svg></summary><div class="in"><p class="s" id="codeText"></p><button class="btn main wide" id="codeBtn"></button></div></details>
+    <details><summary><svg class="i"><use href="#wifi"/></svg><span>Wi-Fi nhà hoặc hotspot</span><span class="v" id="wifiV"></span><svg class="i go"><use href="#right"/></svg></summary><div class="in"><p class="s">Chỉ dùng Wi-Fi 2,4 GHz. Lưu được 3 mạng, ESP32 tự vào mạng nào đang có.</p><div class="stack" id="nets"></div>
+      <form id="wifiForm" autocomplete="off" class="stack"><label>Tên Wi-Fi<input id="ssid" maxlength="32" autocomplete="off" autocapitalize="none" required></label><label>Mật khẩu<input id="pass" type="password" maxlength="63" autocomplete="off"></label><button class="btn wide">Lưu mạng</button></form></div></details>
+    <details><summary><svg class="i"><use href="#wifi"/></svg><span>Wi-Fi HeaterPro của ESP32</span><span class="v" id="apV"></span><svg class="i go"><use href="#right"/></svg></summary><div class="in"><p class="s" id="apText"></p>
+      <label class="check"><input type="checkbox" id="camp"><span><b>Chế độ camping</b><br><span class="s">Wi-Fi HeaterPro luôn bật, ESP32 không tìm Wi-Fi nhà. Tốn thêm khoảng 0,5 W. Về nhà thì tắt.</span></span></label>
+      <button class="btn wide" id="apOff" hidden>Tắt Wi-Fi HeaterPro ngay</button>
+      <form id="apForm" class="stack"><label>Đổi mật khẩu Wi-Fi HeaterPro<input id="apPass" type="password" minlength="8" maxlength="63" autocomplete="new-password" required></label><button class="btn wide">Đổi mật khẩu</button></form></div></details>
+  </div>
+  <h3>Chẩn đoán</h3>
+  <div class="group"><details><summary><svg class="i"><use href="#info"/></svg><span>ESP32</span><span class="v" id="fwV"></span><svg class="i go"><use href="#right"/></svg></summary><div class="in"><div class="kv num" id="espKv"></div><p class="s">Vùng thông số F3 của máy. Nếu chỉnh menu trên bảng điều khiển rồi đọc lại mà dãy này đổi, đó là chỗ máy lưu giá trị vừa chỉnh.</p><code id="para"></code><button class="btn wide" id="reread">Đọc lại từ máy</button></div></details></div>
+  <div class="group"><details>
+    <summary><svg class="i"><use href="#wifi"/></svg><span>Điều khiển từ xa</span><svg class="i go"><use href="#right"/></svg></summary>
+    <div class="in stack">
+      <label class="check"><input type="checkbox" id="permit"><span><b>Cho phép bật từ xa</b></span></label>
+      <p class="s" id="remoteStatus"></p>
+    </div>
+  </details></div>
 </section>
 </main>
 <nav id="nav" aria-label="Mục"></nav>
+<div id="toast" role="status" hidden></div>
+<div id="shade" hidden><form id="box" role="dialog" aria-modal="true" aria-labelledby="boxT"><h2 id="boxT"></h2><p id="boxP" style="white-space:pre-line"></p><div id="boxIn"></div><div class="row" style="justify-content:flex-end"><button type="button" class="btn small" id="boxNo">Hủy</button><button class="btn small main" id="boxYes"></button></div></form></div>
 <script src="art.js"></script>
-<script src="web.js"></script>
+<script src="web.js?v=037"></script>
 </body>
 </html>
