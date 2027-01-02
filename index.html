@@ -1,81 +1,89 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Heater Pro · Từ xa</title>
-<style>
-:root{color-scheme:dark;background:#0d1522;color:#eceef6;font:16px system-ui,sans-serif}body{margin:0}main{max-width:34rem;margin:auto;padding:14px}section,header{background:#111f30;border:1px solid #304457;border-radius:16px;padding:16px;margin:0 0 12px}h1,h2{margin:0 0 8px}h2{font-size:1.15rem}input,button,select{box-sizing:border-box;font:inherit;color:inherit;background:#263b50;border:1px solid #4b6276;border-radius:9px;min-height:44px;padding:8px}input[type=password]{width:100%;margin:8px 0}input[type=number]{width:5rem}button:disabled{opacity:.45}dd{margin:0;font-weight:700}dt{color:#b9cbd9;font-size:.85rem}dl{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:0}p{line-height:1.45}[hidden]{display:none!important}
-</style></head><body><main>
-<header><h1>Heater Pro</h1><p id="connection" role="status">Đang mở trang theo dõi</p></header>
-<section id="login"><form id="viewerForm"><label for="viewer">Mã truy cập gia đình</label><input id="viewer" type="password" autocomplete="current-password" required><button id="viewButton">Xem máy sưởi</button></form></section>
-<div id="dashboard" hidden><section><h2 id="state">Trạng thái máy</h2><dl>
-<div><dt>Phòng</dt><dd id="room">—</dd></div><div><dt>Dầu còn</dt><dd id="oil">—</dd></div><div><dt>Điện áp</dt><dd id="volt">—</dd></div><div><dt>Nhịp bơm</dt><dd id="pump">—</dd></div><div><dt>Mức đặt</dt><dd id="setting">—</dd></div><div><dt>Hẹn tắt</dt><dd id="offAt">—</dd></div></dl></section>
-<section><h2>Điều khiển</h2><form id="pinForm"><label for="pin">PIN điều khiển</label><input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6,8}" maxlength="8" required><button>Mở khóa</button></form>
-<div id="controls" hidden><button id="on">Bật</button> <button id="off">Tắt</button><form id="settingForm"><p><label for="action">Chỉnh mức</label></p><select id="action"><option value="level">Mức P</option><option value="temp">Auto °C</option></select> <input id="value" aria-label="Giá trị" type="number" min="1" max="10" value="1" required> <button id="apply">Áp dụng</button></form></div><p id="order" role="status"></p></section>
-<section><h2>Thiết bị</h2><label><input id="permit" type="checkbox" role="switch" disabled> Cho phép bật từ xa</label><p>Cấp quyền từ Android hoặc web nội bộ. Có thể thu hồi ở đây sau khi nhập PIN.</p><button id="logout">Thoát</button></section></div><p id="message" role="status"></p>
-</main><script>
-"use strict";
-// Set this to the assigned HTTPS origin of the relay. Keep PIN and all tokens out of GitHub.
-const relayOrigin = "https://heaterpro-relay.onrender.com";
-const el = id => document.getElementById(id);
-const text = (id, value) => { el(id).textContent = value; };
-const modes = ["Khởi động","Đánh lửa","Sưởi Auto","Sưởi P","Làm mát","Chờ","Lỗi","Mồi dầu","Quạt","Start-stop","Cài Start-stop"];
-const result = {waiting:"Chờ ESP32 nhận",sent:"Chờ máy xác nhận",confirmed:"Máy đã xác nhận",expired:"Lệnh hết hạn",unknown:"Chưa xác nhận",rejected:"ESP32 từ chối hoặc máy chưa xác nhận"};
-let viewer = "", control = "", status = null, version = 0, busy = false;
-const time = t => new Date(t * 1000).toLocaleString("vi-VN");
-const number = (v, unit) => Number.isFinite(v) ? v.toFixed(1) + " " + unit : "—";
-async function request(path, body) {
-  if (!relayOrigin.startsWith("https://")) throw new Error("Chưa cấu hình địa chỉ relay HTTPS.");
-  const headers = {Authorization:"Bearer " + viewer};
-  if (control) headers["X-Control"] = control;
-  if (body) headers["Content-Type"] = "application/json";
-  const abort = new AbortController();
-  const stop = setTimeout(() => abort.abort(), 6000);
-  try {
-    const res = await fetch(relayOrigin + path, {headers, method:body ? "POST" : "GET", body:body && JSON.stringify(body), redirect:"error", cache:"no-store", signal:abort.signal});
-    const data = await res.json();
-    if (!res.ok) throw Object.assign(new Error(data.error || "Relay chưa sẵn sàng"), {status:res.status});
-    return data;
-  } finally { clearTimeout(stop); }
-}
-function render() {
-  const s = status?.sample, live = status?.online === true, fresh = live && s?.fresh;
-  el("viewButton").disabled = !relayOrigin; el("viewer").disabled = !relayOrigin;
-  el("login").hidden = !!status; el("dashboard").hidden = !status;
-  el("controls").hidden = !control; el("pinForm").hidden = !!control;
-  text("connection", !relayOrigin ? "Trang đã lên GitHub Pages · chờ kết nối relay HTTPS" : !status ? "Nhập mã gia đình để xem" :
-    (fresh ? "Đang nhận dữ liệu" : live ? "ESP32 đang chờ Bluetooth" : "ESP32 ngoại tuyến") + (status.received ? " · " + time(status.received) : ""));
-  text("state", s ? (modes[s.mode] || "Chưa rõ") + (s.error ? " · Lỗi " + s.error : "") + (fresh ? "" : " · số liệu lần cuối") : "Chưa có dữ liệu");
-  text("room", s && s.room !== 32760 ? number(s.room/10,"°C") : "—"); text("oil", s?.oil >= 0 ? s.oil.toFixed(2) + " L" : "—");
-  text("volt", s?.volt > 0 ? number(s.volt/10,"V") : "—"); text("pump", s ? number(s.pump/10,"Hz") : "—");
-  text("setting", s ? s.selection === 1 ? "P" + s.gear : s.selection === 0 ? "Auto · " + s.target + "°" : "Start-stop" : "—");
-  text("offAt", s?.offAt ? time(s.offAt) : "—"); text("order", status?.command ? result[status.command.status] || "" : "");
-  el("on").disabled = !fresh || !control || !s.remoteOn || s.mode !== 5 || !!s.error || busy;
-  el("off").disabled = el("apply").disabled = !fresh || !control || busy;
-  el("permit").checked = !!s?.remoteOn; el("permit").disabled = !live || !control || !s?.remoteOn || busy;
-}
-async function poll() {
-  if (!viewer) return;
-  const stamp = version;
-  try { const next = await request("/status"); if (version === stamp) status = next; }
-  catch (error) { if (version === stamp) { if (status) status.online = false; text("message", error.message); } }
-  render();
-}
-async function command(action, value = 0) {
-  if (!control || busy) return;
-  if (action === "on" && !confirm("Gửi lệnh bật máy từ xa?")) return;
-  const stamp = version;
-  busy = true; render(); text("message", "");
-  try { const next = await request("/command", {action,value}); if (version === stamp && status) status.command = next; }
-  catch(error) { if (version === stamp) { if (error.status === 403) control = ""; text("message",error.message); } }
-  finally { busy = false; render(); }
-}
-el("viewerForm").onsubmit = async e => {e.preventDefault(); version++; viewer = el("viewer").value.trim(); el("viewer").value = ""; text("message", ""); await poll();};
-el("pinForm").onsubmit = async e => {
-  e.preventDefault(); const stamp = version; const pin = el("pin").value; el("pin").value = ""; text("message", "");
-  try { const next = await request("/unlock", {pin}); if (version === stamp) control = next.control; }
-  catch(error) { if (version === stamp) text("message",error.message); } render();
-};
-el("on").onclick = () => command("on"); el("off").onclick = () => command("off"); el("permit").onchange = () => command("disable");
-el("action").onchange = () => { const temp = el("action").value === "temp"; el("value").min=temp?10:1; el("value").max=temp?40:10; el("value").value=temp?22:1; };
-el("settingForm").onsubmit = e => {e.preventDefault(); command(el("action").value,Number(el("value").value));};
-el("logout").onclick = () => {version++; viewer = control = ""; status = null; text("message", ""); render();};
-render(); (async function run(){await poll();setTimeout(run,3000);})();
-</script></body></html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Heater Pro">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#edf3f5" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0d1522" media="(prefers-color-scheme:dark)">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Heater Pro</title>
+<script>try{const t=localStorage.getItem("theme");if(t=="pink"||t=="black")document.documentElement.dataset.theme=t}catch(_){}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="face-pink" viewBox="0 0 64 64"><path d="M12 24C6 12 12 7 25 14zM52 24c6-12 0-17-13-10z" fill="#ee94a2" stroke="#7a3340" stroke-width="2.200" stroke-linejoin="round"/><ellipse cx="32" cy="35" rx="25" ry="22" fill="#fcc5cc" stroke="#7a3340" stroke-width="2.200"/><path d="M17 31q4-5 8 0M39 31q4-5 8 0" fill="none" stroke="#7a3340" stroke-width="2.600" stroke-linecap="round"/><ellipse cx="32" cy="41" rx="9.500" ry="7" fill="#ee94a2" stroke="#7a3340" stroke-width="2"/><path d="M28.700 40v2M35.300 40v2" stroke="#7a3340" stroke-width="3.200" stroke-linecap="round"/><circle cx="14.500" cy="40" r="3.400" fill="#f59aa8"/><circle cx="49.500" cy="40" r="3.400" fill="#f59aa8"/><path d="M32 13q-1-7 6-9 1 7-6 9zm0 0q-1-5-7-6 1 6 7 6z" fill="#8fb98a" stroke="#4d7350" stroke-width="1.500" stroke-linejoin="round"/></symbol><symbol id="face-black" viewBox="0 0 64 64"><path d="M12 24C6 12 12 7 25 14zM52 24c6-12 0-17-13-10z" fill="#a51a27" stroke="#f3f3f4" stroke-width="2.200" stroke-linejoin="round"/><ellipse cx="32" cy="35" rx="25" ry="22" fill="#4a4e56" stroke="#f3f3f4" stroke-width="2.200"/><path d="M16 25l9 3M48 25l-9 3" stroke="#f3f3f4" stroke-width="2.600" stroke-linecap="round"/><circle cx="21.500" cy="32.500" r="2.500" fill="#f3f3f4"/><circle cx="42.500" cy="32.500" r="2.500" fill="#f3f3f4"/><ellipse cx="32" cy="41" rx="9.500" ry="7" fill="#c9202f" stroke="#f3f3f4" stroke-width="2"/><path d="M28.700 40v2M35.300 40v2" stroke="#fff" stroke-width="3.200" stroke-linecap="round"/></symbol></defs><defs id="icons"></defs></svg>
+<main>
+<header>
+  <h1><svg class="pig" aria-hidden="true"><use id="face" href="#face-pink"/></svg>Heater Pro</h1>
+  <div class="c" id="conn" role="status"><svg class="i"><use href="#wifi"/></svg><span id="connText">Đang tải…</span></div>
+  <button class="btn line small" id="connBtn" hidden></button>
+</header>
+<p class="err" id="message" role="alert"></p>
+<form id="viewerForm" class="card stack">
+  <label>Mã gia đình<input type="password" id="viewer" required autocomplete="off" placeholder="Dán mã để xem máy sưởi"></label>
+  <button class="btn main">Kết nối</button>
+</form>
+<form id="pinForm" class="card row" hidden>
+  <input type="password" id="pin" placeholder="PIN điều khiển" aria-label="PIN điều khiển" inputmode="numeric" pattern="[0-9]{6,8}" required autocomplete="off">
+  <button class="btn small main">Mở khóa</button>
+</form>
+<p id="order" class="card" role="status"></p>
+<section class="tab" id="tHome">
+  <div class="hero">
+    <div class="top num"><span style="color:var(--t1)">Cập nhật&nbsp; <span id="session">—</span></span><span style="color:var(--t2)">Hẹn tắt&nbsp; <span id="since">—</span></span></div>
+    <div class="art"><canvas id="art" aria-hidden="true"></canvas><div class="tile" id="tile"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="currentColor"/></svg><span id="tileA">Ngoại tuyến</span><small id="tileB"></small></div></div>
+    <div class="leds" id="leds"><span><i></i>Wi-Fi</span><span><i></i>Bluetooth</span><span><i></i>Bơm</span><span><i></i>Nhiệt</span></div>
+    <hr>
+    <div class="vals num"><div><small>Phòng</small><b id="room">—</b></div><div><small>Điện áp</small><b id="body">—</b></div><div class="set"><small id="setName">Nhiệt độ đặt</small><b id="set">—</b></div></div>
+    <div class="power"><button id="power" disabled><svg class="i"><use href="#power-i"/></svg><span>Bật / Tắt</span></button><button id="mode" disabled><span>P</span><svg class="i"><use href="#sync"/></svg><span>Auto</span></button></div>
+    <div class="slide" id="slide"><button aria-label="Giảm">−</button><input type="range" aria-label="Mức đặt"><button aria-label="Tăng">+</button></div>
+    <hr>
+    <div class="fuel num" id="fuelBtn">
+      <span class="a"><svg class="i" id="fuelIcon" style="width:20px;height:20px"><use href="#fuel"/></svg><span id="fuelLeft">—</span><small id="fuelCap"></small><span class="grow"></span><span id="fuelPart"></span></span>
+
+      <span class="b"><span id="rate"></span><span id="hours">—</span></span>
+    </div>
+    <div class="chips" id="chips" role="status"></div>
+  </div>
+  <p class="s" id="cool" hidden>Giữ nguồn điện cho đến khi máy làm mát xong.</p>
+
+</section>
+<section class="tab" id="tControl" hidden>
+  <h1>Điều khiển</h1>
+  <div class="card stack" id="settings">
+    <h2>Chế độ và mức đặt</h2>
+    <div class="row" id="options"><button class="btn" id="levelBtn">Mức P</button><button class="btn" id="tempBtn">Auto °C</button></div>
+    <b id="controlValue" class="num"></b>
+    <input id="setting" type="range" aria-label="Giá trị cần đặt">
+    <button id="apply" class="btn main" disabled>Áp dụng</button>
+    <p id="settingHint" class="s"></p>
+  </div>
+  <div class="card stack"><h2>Quyền bật từ xa</h2>
+    <label class="row"><input type="checkbox" id="permit" disabled>Cho phép bật từ xa</label>
+    <p class="s">Bật quyền trên app hoặc web nội bộ. Bạn có thể thu hồi tại đây.</p>
+  </div>
+</section>
+<section class="tab" id="tDevice" hidden>
+  <h1>Thiết bị</h1>
+  <div class="card stack"><h2>Heater Pro · Internet</h2><p id="details"></p>
+    <button class="btn" id="lock" hidden>Khóa điều khiển</button>
+    <button class="btn" id="logout" hidden>Đăng xuất</button>
+  </div>
+  <h3>Cá nhân hóa</h3>
+  <div class="group">
+    <details id="dTheme"><summary><svg class="i"><use href="#heart"/></svg><span>Giao diện</span><span class="v" id="themeV"></span><svg class="i go"><use href="#right"/></svg></summary><div class="in"><div class="arts three" id="themes"></div><p class="s">Chỉ đổi trên điện thoại này, máy khác giữ nguyên giao diện của họ.</p></div></details>
+    <details id="dArt"><summary><svg class="i"><use href="#play"/></svg><span>Kiểu minh họa</span><span class="v" id="artV"></span><svg class="i go"><use href="#right"/></svg></summary><div class="in"><div class="arts" id="arts"></div><p class="s">Hình chạy theo máy thật: lửa to theo nhịp bơm, trái tim trên can dầu đập theo từng nhịp, heo ngủ khi máy chờ.</p></div></details>
+  </div>
+</section>
+</main>
+<nav id="nav" aria-label="Mục"></nav>
+<script src="art.js"></script>
+<script src="web.js"></script>
+</body>
+</html>
